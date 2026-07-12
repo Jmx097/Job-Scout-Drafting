@@ -35,6 +35,10 @@ a { color: var(--green); text-decoration: none; }
 a:hover { text-decoration: underline; }
 button { cursor: pointer; font-family: inherit; font-size: 13px; border: none; }
 input, select, textarea { font-family: inherit; font-size: 13px; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline: 3px solid rgba(62,156,99,.35);
+  outline-offset: 2px;
+}
 
 ::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
@@ -440,13 +444,100 @@ textarea.input { resize: vertical; }
 .toast.show { transform: translateY(0); opacity: 1; }
 .toast.ok  { border-left: 3px solid var(--green); }
 .toast.err { border-left: 3px solid var(--danger); }
+
+/* ── Small screens ───────────────────────────────────────── */
+.sidebar-backdrop { display: none; }
+.mobile-menu-btn { display: none; }
+
+@media (max-width: 760px) {
+  :root { --sidebar-w: min(100vw, 420px); font-size: 15px; }
+  html, body { min-height: 100%; height: auto; }
+  .shell { display: block; min-height: 100dvh; height: auto; overflow: visible; }
+  .main { min-height: 100dvh; overflow: visible; }
+
+  .sidebar {
+    position: fixed;
+    z-index: 20;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-w);
+    min-width: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 12px 0 32px rgba(17,24,39,.16);
+    transform: translateX(-105%);
+    transition: transform .22s ease;
+  }
+  .sidebar.is-open { transform: translateX(0); }
+  .sidebar-backdrop {
+    position: fixed;
+    z-index: 19;
+    inset: 0;
+    border: 0;
+    background: rgba(17,24,39,.42);
+  }
+  .sidebar-backdrop.is-visible { display: block; }
+  .mobile-menu-btn {
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    margin: -6px 10px -6px -8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--white);
+    color: var(--text);
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .mobile-menu-btn svg { width: 19px; height: 19px; }
+  .topbar { padding: calc(12px + env(safe-area-inset-top)) 16px 12px; }
+  .topbar > div:first-child { display: flex; align-items: center; min-width: 0; }
+  .topbar > div:first-child > div:last-child { min-width: 0; }
+  .topbar-title, .topbar-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar-meta { font-size: 11px; }
+  .topbar > div:last-child { gap: 4px !important; }
+  .btn-outline { min-height: 36px; padding: 7px 10px; }
+
+  .brand { padding: calc(18px + env(safe-area-inset-top)) 18px 14px; }
+  .tabs { padding: 0 12px; }
+  .tab { min-height: 44px; padding: 10px 4px; }
+  .panel { padding: 16px 18px 24px; gap: 14px; }
+  .input { min-height: 42px; font-size: 16px; }
+  textarea.input { min-height: 96px; }
+  .toggle-row, .check-item { min-height: 44px; }
+  .drop-zone { padding: 22px 14px; }
+  .btn-primary { min-height: 46px; }
+
+  .progress-wrap { padding: 12px 16px 0; }
+  .toolbar { padding: 10px 16px; gap: 7px; }
+  .pill { min-height: 34px; padding: 5px 10px; }
+  .toolbar-count { width: 100%; margin-left: 0; order: 3; }
+  .sort-select { min-height: 34px; margin-left: auto; }
+  .results { padding: 16px; overflow: visible; }
+  .empty-state { height: calc(100dvh - 150px); min-height: 300px; }
+  .jobs-grid { grid-template-columns: 1fr; gap: 10px; }
+  .card { padding: 14px; }
+  .card-actions { flex-direction: column; }
+  .btn-careers, .btn-listing { min-height: 42px; display: flex; align-items: center; justify-content: center; }
+  .btn-listing { width: 100%; }
+  .toast { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: none; }
+}
+
+@media (max-width: 380px) {
+  .check-grid { grid-template-columns: 1fr; }
+  .topbar-title { font-size: 14px; }
+  .topbar-meta { display: none; }
+  .brand-sub { font-size: 10px; }
+}
 </style>
 </head>
 <body>
 <div class="shell">
+  <button class="sidebar-backdrop" id="sidebarBackdrop" aria-label="Close search controls" onclick="setSidebarOpen(false)"></button>
 
   <!-- ══ SIDEBAR ══════════════════════════════════════════════ -->
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar" aria-label="Search controls">
 
     <div class="brand">
       <div class="brand-name">Plinko Pocket: <span>Job Scout</span></div>
@@ -670,8 +761,13 @@ textarea.input { resize: vertical; }
 
     <div class="topbar">
       <div>
-        <div class="topbar-title" id="topTitle">Ready to search</div>
-        <div class="topbar-meta" id="topMeta">Configure your criteria and click Find Jobs</div>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open search controls" aria-controls="sidebar" aria-expanded="false" onclick="setSidebarOpen(true)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+        <div>
+          <div class="topbar-title" id="topTitle">Ready to search</div>
+          <div class="topbar-meta" id="topMeta">Configure your criteria and click Find Jobs</div>
+        </div>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         <button class="btn-outline" id="exportBtn" onclick="exportCSV()" style="display:none">Export CSV</button>
@@ -727,6 +823,30 @@ const SENIORITY = {
   'lvl-manager': ['manager', 'mgr'],
   'lvl-director':['director', 'vp', 'vice president', 'head of', 'chief', 'cto', 'ceo', 'coo', 'cpo'],
 };
+
+// ── Responsive sidebar ──────────────────────────────────────────────────────
+function setSidebarOpen(open) {
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  const menuButton = document.getElementById('mobileMenuBtn');
+  sidebar.classList.toggle('is-open', open);
+  backdrop.classList.toggle('is-visible', open);
+  menuButton.setAttribute('aria-expanded', String(open));
+  document.body.style.overflow = open ? 'hidden' : '';
+  if (open) sidebar.querySelector('input, button, select, textarea')?.focus();
+  else menuButton.focus();
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && document.getElementById('sidebar').classList.contains('is-open')) {
+    setSidebarOpen(false);
+  }
+});
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 760 && document.getElementById('sidebar').classList.contains('is-open')) {
+    setSidebarOpen(false);
+  }
+});
 
 // ── Tabs ───────────────────────────────────────────────────────────────────
 function switchTab(name) {
@@ -817,6 +937,7 @@ async function startSearch() {
   if (document.getElementById('src-google').checked)    sites.push('google');
   if (document.getElementById('src-glassdoor').checked) sites.push('glassdoor');
   if (!sites.length) { toast('Select at least one job source', 'err'); return; }
+  if (window.innerWidth <= 760) setSidebarOpen(false);
 
   const googleTerm = document.getElementById('googleTerm').value.trim()
     || `${term} jobs ${document.getElementById('location').value.trim()}`;
